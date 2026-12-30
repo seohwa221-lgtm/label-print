@@ -169,11 +169,11 @@ function partArt(d){
  <g ${b}>${fitText(d.code,345,170,132,600)}${fitText(`HW : ${d.hw}  SN : ${d.sn}`,340,248,53,600,'xml:space="preserve"')}${fitText(`SW : ${d.sw}`,340,306,53,600)}
  ${fitText('DATE :',340,365,53,180)}${fitText(date,545,365,53,400)}${fitText(part,340,423,53,370)}${fitText(d.name,735,418,42,215,'font-weight="400"').replace('font-weight="400"','style="font-weight:400"')}</g></g></svg>`}
 function projArt(d){ // 실제 글자 모양의 크기를 재서 라벨 정중앙에 배치
- const F='Arial,"Malgun Gothic",sans-serif',W=430,H=235,gap=48,rows=[d.proj,d.car,d.part].filter(Boolean).map(t=>{
-  let size=37;ctx.font=`700 100px ${F}`;const w=ctx.measureText(t).width/100;if(w*size>W-30)size=(W-30)/w;
+ const F='"Malgun Gothic","Segoe UI",Arial,sans-serif',W=430,H=235,gap=62,rows=[d.proj,d.car,d.part].filter(Boolean).map(t=>{
+  let size=38.8;ctx.font=`700 100px ${F}`;const w=ctx.measureText(t).width/100;if(w*size>W-30)size=(W-30)/w;
   const m=ctx.measureText(t),k=size/100;return {t,size,l:m.actualBoundingBoxLeft*k,r:m.actualBoundingBoxRight*k,up:m.actualBoundingBoxAscent*k,down:m.actualBoundingBoxDescent*k}});
  const last=rows.length-1,ink=rows[0].up+gap*last+rows[last].down,y0=(H-ink)/2+rows[0].up;
- return `<svg class="art" viewBox="0 0 ${W} ${H}" style="width:43mm;height:23.5mm;font-family:Arial,'Malgun Gothic',sans-serif" font-weight="700" fill="#000">${rows.map((r,i)=>`<text x="${(W/2+(r.l-r.r)/2).toFixed(2)}" y="${(y0+i*gap).toFixed(2)}" font-size="${r.size.toFixed(2)}">${esc(r.t)}</text>`).join('')}</svg>`}
+ return `<svg class="art" viewBox="0 0 ${W} ${H}" style="width:43mm;height:23.5mm;font-family:'Malgun Gothic','Segoe UI',Arial,sans-serif" font-weight="700" fill="#000">${rows.map((r,i)=>`<text x="${(W/2+(r.l-r.r)/2).toFixed(2)}" y="${(y0+i*gap).toFixed(2)}" font-size="${r.size.toFixed(2)}">${esc(r.t)}</text>`).join('')}</svg>`}
 function alcArt(d){
  const dm=dataMatrix(partPayload(d)),k=225/dm.size;
  const lines=[d.part.split('-').join(' – '),`ALC : ${d.code}`,`HW : ${d.hw}`,`SW : ${d.sw}`,`DATE : ${d.date.split('-').join(' – ')}`,`SN : ${d.sn}`];
