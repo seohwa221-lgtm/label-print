@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>바코드 라벨 인쇄 · V3410</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#172033;font:14px/1.5 "Malgun Gothic","Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:18px;padding:18px;max-width:1500px;margin:auto;align-items:start}
+.card{background:#fff;border:1px solid #e1e7f0;border-radius:14px;padding:16px}
+h1{font-size:19px;margin:0}.muted{color:#69758a;font-size:12px;margin:3px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+button,select,input[type=number]{font:inherit;font-size:12px;border:1px solid #cfd8e6;background:#f8faff;border-radius:8px;padding:6px 10px}
+button{cursor:pointer;font-weight:700}button.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-size:14px;padding:9px 20px}
+input[type=number]{width:72px}label{font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:11px;color:#69758a;background:#f1f5fb}th:first-child{width:28px}
+th,td{border:1px solid #dfe5ee;text-align:center;padding:0}
+td textarea{display:block;width:100%;height:44px;border:0;resize:none;background:transparent;text-align:center;font:11px/1.25 "Malgun Gothic",sans-serif;padding:4px;overflow:auto}
+td.sel{background:#dbe8ff}
+#status{min-height:20px;font-size:12px;color:#b42318;margin-top:8px;white-space:pre-line}
+#wrap{overflow:hidden;margin:auto}
+#sheet{width:210mm;height:297mm;position:relative;background:#fff;transform-origin:0 0;box-shadow:0 3px 18px #0002;user-select:none;overflow:hidden}
+.label{position:absolute;width:47mm;height:26.9mm;padding:1.5mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;outline:1px solid #c5cedd;color:#000;cursor:pointer}
+.label.sel{outline:2px solid #2563eb;background:#eef4ff}
+.label .no{position:absolute;left:1mm;top:0;font-size:7pt;color:#9aa5b8}
+.label .txt{font-weight:700;text-align:center;white-space:pre;line-height:1.15;max-width:43mm;overflow:hidden;flex:none}
+.label img{min-height:0;flex:none;object-fit:contain}
+.label svg{display:block;flex:none;shape-rendering:crispEdges}
+.tabs{display:flex;gap:4px;margin:8px 0}.tabs button.on{background:#172033;border-color:#172033;color:#fff}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;background:#f6f8fc;border-radius:10px;padding:10px;margin-bottom:10px}
+.form label{display:block}.form input{width:100%;font:inherit;font-size:13px;border:1px solid #cfd8e6;border-radius:7px;padding:5px 8px}
+.form .wide{grid-column:1/-1}.form[hidden],.bar[hidden]{display:none}
+.label.tpl{padding:0}.label svg.art{shape-rendering:auto;font-family:"Roboto Condensed","Arial Narrow","Malgun Gothic",sans-serif}
+.label .code{font:8pt/1.1 Consolas,monospace;flex:none}
+@page{size:A4 portrait;margin:0}
+@media print{
+ html,body{width:210mm;margin:0;padding:0;background:#fff}
+ .app{display:block;padding:0;max-width:none;margin:0}.edit,.viewhead{display:none}
+ .view{border:0;padding:0;border-radius:0}
+ #wrap{width:210mm!important;height:297mm!important;margin:0;overflow:hidden}
+ #sheet{transform:none!important;box-shadow:none}
+ .label,.label.sel{outline:0;background:none}.label .no{display:none}
+ body.test .label{outline:0.2mm solid #000}
+}
+</style>
+</head>
+<body>
+<main class="app">
+<section class="card edit">
+ <h1>바코드 라벨 인쇄</h1>
+ <p class="muted">애니라벨 V3410 · A4 · 47×26.9mm · 4열×10행<br>Excel에서 복사해 시작 칸을 누르고 Ctrl+V. Shift+클릭으로 범위 선택.</p>
+<div class="tabs"><button data-tab="part" class="on">부품 라벨(2D 코드)</button><button data-tab="proj">프로젝트 라벨</button><button data-tab="free">자유 입력</button></div>
+<div class="form" id="f-part"><div><label for="pCode">코드(큰 글자)</label><input id="pCode" value="" placeholder=""></div><div><label for="pPart">품번</label><input id="pPart" value="" placeholder=""></div><div><label for="pHw">HW</label><input id="pHw" value="" placeholder=""></div><div><label for="pSw">SW</label><input id="pSw" value="" placeholder=""></div><div><label for="pDate">날짜(YY-MM-DD)</label><input id="pDate" value="" placeholder=""></div><div><label for="pSn">시작 SN</label><input id="pSn" value="" placeholder=""></div><div><label for="pName">이름</label><input id="pName" value="" placeholder=""></div><div><label for="pQty">장수</label><input id="pQty" value="1" placeholder=""></div><div><label for="pVendor">업체코드(2D 코드용)</label><input id="pVendor" value="" placeholder=""></div><div><label for="p4m">4M 코드(2D 코드용)</label><input id="p4m" value="" placeholder=""></div><div class="wide"><button class="primary" id="makePart">라벨 만들기</button></div></div>
+<div class="form" id="f-proj" hidden><div class=wide><label for="jProj">프로젝트 번호</label><input id="jProj" value="" placeholder=""></div><div class=wide><label for="jPart">품번</label><input id="jPart" value="" placeholder=""></div><div class=wide><label for="jCar">호차 번호</label><input id="jCar" value="" placeholder="예: 1-10  또는  3,5,7  또는  T01-T05"></div><div><label for="jQty">호차당 장수</label><input id="jQty" value="1" placeholder=""></div><div class="wide"><button class="primary" id="makeProj">라벨 만들기</button></div></div>
+ <p class="muted">선택한 칸부터 채웁니다. 선택이 없으면 첫 빈칸부터 채웁니다.</p>
+ <div class="bar" id="freeBar" hidden><label for="mode">바코드</label><select id="mode"><option value="last">각 칸의 마지막 줄을 바코드로</option><option value="none">바코드 없이 글자만</option></select></div>
+ <div class="bar">
+  <button id="fillSame">첫 칸 내용을 선택 칸에 복사</button><button id="fillSeq">번호 이어 채우기</button><button id="clear">선택 칸 비우기</button>
+  <button id="all">전체 선택</button><button id="undo">↶ 실행취소</button><button id="redo">↷ 다시실행</button>
+ </div>
+ <table><thead><tr><th>#</th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead><tbody id="rows"></tbody></table>
+ <div class="bar"><label for="file">사진</label><input type="file" id="file" accept="image/*" style="font-size:12px"></div>
+ <div class="bar"><label for="imgH">사진 높이(mm)</label><input type="number" id="imgH" value="10" min="3" max="23" step="1"><button id="addImg">선택 칸에 사진 넣기</button><button id="delImg">선택 칸 사진 빼기</button></div>
+ <div class="bar"><label for="ox">좌우 이동(mm)</label><input type="number" id="ox" value="0" step="0.5"><label for="oy">상하 이동(mm)</label><input type="number" id="oy" value="0" step="0.5"></div>
+ <div class="muted">+ 값은 오른쪽·아래로 이동합니다. 인쇄창에서 <b>배율 100%(실제 크기), 여백 없음, 머리글·바닥글 끔</b>으로 설정하세요.</div>
+ <div class="bar"><button class="primary" id="print">인쇄</button><button id="test">위치 확인용 테스트 인쇄</button></div>
+ <div id="status" role="status"></div>
+</section>
+<section class="card view">
+ <div class="viewhead muted">미리보기 (칸을 누르거나 드래그해 선택)</div>
+ <div id="wrap"><div id="sheet"></div></div>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), N=40, MM=96/25.4, LEFT=8, TOP=13, KEY='v3410Labels';
+// Code 128 막대 폭 표 (값 0~106)
+const P=('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112').split(' ');
+let cells=Array.from({length:N},()=>({t:'',img:''})), sel=new Set([1]), anchor=1, hist=[], fut=[], drag=null;
+const snap=()=>JSON.stringify(cells);
+const push=()=>{hist.push(snap());if(hist.length>60)hist.shift();fut=[]};
+const msg=t=>{$('status').textContent=t};
+const sorted=()=>[...sel].sort((a,b)=>a-b);
+function range(a,b){const r=n=>Math.floor((n-1)/4),c=n=>(n-1)%4,out=new Set();for(let y=Math.min(r(a),r(b));y<=Math.max(r(a),r(b));y++)for(let x=Math.min(c(a),c(b));x<=Math.max(c(a),c(b));x++)out.add(y*4+x+1);return out}
+
+function barcodeSvg(text){
+ const vals=[104,...[...text].map(ch=>ch.charCodeAt(0)-32)];
+ const check=vals.reduce((s,v,i)=>s+v*(i||1),0)%103;
+ const widths=[...vals,check,106].map(v=>P[v]).join('');
+ let x=0,bars='';
+ [...widths].forEach((w,i)=>{if(i%2===0)bars+=`<rect x="${x}" width="${w}" height="10"/>`;x+=Number(w)});
+ const module=Math.min(0.45,43/(x+10));
+ return {module,svg:`<svg viewBox="0 0 ${x} 10" preserveAspectRatio="none" style="width:${(x*module).toFixed(3)}mm;height:HHmm">${bars}</svg>`};
+}
+const ctx=document.createElement('canvas').getContext('2d');
+function fontSize(lines,maxH){
+ for(let pt=14;pt>5;pt-=0.5){ctx.font=`700 ${pt}pt "Malgun Gothic","Segoe UI",sans-serif`;
+  if(lines.every(l=>ctx.measureText(l).width<=42*MM)&&lines.length*pt*1.15*25.4/72<=maxH)return pt}
+ return 5;
+}
+function fillLabel(el,c){
+ if(c.d){el.classList.add('tpl');el.insertAdjacentHTML('beforeend',c.d.kind==='part'?partArt(c.d):projArt(c.d));return ''}
+ let lines=c.t.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean), code='', bar=null, warn='';
+ if($('mode').value==='last'&&lines.length){
+  const last=lines[lines.length-1];
+  if(/^[\x20-\x7e]+$/.test(last)){code=lines.pop();bar=barcodeSvg(code);if(bar.module<0.19)warn='바코드 값이 너무 길어 스캔이 안 될 수 있음'}
+  else warn='한글은 바코드로 만들 수 없어 글자로 인쇄';
+ }
+ const imgH=c.img?Math.min(23,Math.max(3,Number($('imgH').value)||10)):0;
+ const barH=code?Math.max(5,Math.min(12,19-imgH-lines.length*3.5)):0;
+ if(c.img){const im=document.createElement('img');im.src=c.img;im.style.cssText=`height:${Math.min(imgH,23-(code?barH+3.2:0))}mm;max-width:43mm`;el.append(im)}
+ if(lines.length){const t=document.createElement('div');t.className='txt';t.textContent=lines.join('\n');
+  const room=Math.max(2.5,23.5-imgH-(code?barH+3.2:0));const pt=fontSize(lines,room);t.style.fontSize=pt+'pt';t.style.maxHeight=room+'mm';
+  if(lines.length*pt*1.15*25.4/72>room+0.1)warn='내용이 많아 일부가 잘림';el.append(t)}
+ if(code){el.insertAdjacentHTML('beforeend',bar.svg.replace('HH',barH));const d=document.createElement('div');d.className='code';d.textContent=code;el.append(d)}
+ return warn;
+}
+// ── Data Matrix (ECC200, 정사각형) ──
+const DM=[[10,1,3,5],[12,1,5,7],[14,1,8,10],[16,1,12,12],[18,1,18,14],[20,1,22,18],[22,1,30,20],[24,1,36,24],[26,1,44,28],[32,2,62,36],[36,2,86,42],[40,2,114,48],[44,2,144,56],[48,2,174,68]];
+const EXP=[],LOG=[];for(let i=0,v=1;i<255;i++){EXP[i]=v;LOG[v]=i;v<<=1;if(v>255)v^=0x12d}
+const mul=(a,b)=>a&&b?EXP[(LOG[a]+LOG[b])%255]:0;
+function rsEcc(data,n){let g=[1];for(let i=1;i<=n;i++){const q=[...g,0];for(let j=0;j<g.length;j++)q[j+1]^=mul(g[j],EXP[i]);g=q}
+ const r=Array(n).fill(0);for(const d of data){const f=d^r.shift();r.push(0);for(let j=0;j<n;j++)r[j]^=mul(g[j+1],f)}return r}
+function dataMatrix(text){
+ const cw=[];const head='[)>\x1e06\x1d',tail='\x1e\x04';
+ if(text.startsWith(head)&&text.endsWith(tail)){cw.push(237);text=text.slice(head.length,-tail.length)}
+ for(let i=0;i<text.length;i++){const two=text.substr(i,2);if(/^\d\d$/.test(two)){cw.push(130+Number(two));i++}else{const c=text.charCodeAt(i);if(c>127)throw Error('2D 코드에는 영문·숫자·기호만 넣을 수 있습니다.');cw.push(c+1)}}
+ const spec=DM.find(x=>x[2]>=cw.length);if(!spec)throw Error('2D 코드에 넣을 내용이 너무 깁니다.');
+ const [size,reg,nd,ne]=spec;
+ if(cw.length<nd)cw.push(129);
+ while(cw.length<nd){const r=((149*(cw.length+1))%253)+1,v=129+r;cw.push(v<=254?v:v-254)}
+ const all=cw.concat(rsEcc(cw,ne));
+ const m=size-2*reg,grid=Array.from({length:m},()=>Array(m).fill(null));
+ const set=(r,c,k,bit)=>{if(r<0){r+=m;c+=4-((m+4)%8)}if(c<0){c+=m;r+=4-((m+4)%8)}grid[r][c]=(all[k]>>(8-bit))&1};
+ const utah=(r,c,k)=>[[-2,-2],[-2,-1],[-1,-2],[-1,-1],[-1,0],[0,-2],[0,-1],[0,0]].forEach(([y,x],i)=>set(r+y,c+x,k,i+1));
+ const corner=(pts,k)=>pts.forEach(([y,x],i)=>set(y,x,k,i+1));
+ let k=0,r=4,c=0;
+ do{
+  if(r===m&&c===0)corner([[m-1,0],[m-1,1],[m-1,2],[0,m-2],[0,m-1],[1,m-1],[2,m-1],[3,m-1]],k++);
+  if(r===m-2&&c===0&&m%4)corner([[m-3,0],[m-2,0],[m-1,0],[0,m-4],[0,m-3],[0,m-2],[0,m-1],[1,m-1]],k++);
+  if(r===m-2&&c===0&&m%8===4)corner([[m-3,0],[m-2,0],[m-1,0],[0,m-2],[0,m-1],[1,m-1],[2,m-1],[3,m-1]],k++);
+  if(r===m+4&&c===2&&!(m%8))corner([[m-1,0],[m-1,m-1],[0,m-3],[0,m-2],[0,m-1],[1,m-3],[1,m-2],[1,m-1]],k++);
+  do{if(r<m&&c>=0&&grid[r][c]===null)utah(r,c,k++);r-=2;c+=2}while(r>=0&&c<m);r+=1;c+=3;
+  do{if(r>=0&&c<m&&grid[r][c]===null)utah(r,c,k++);r+=2;c-=2}while(r<m&&c>=0);r+=3;c+=1;
+ }while(r<m||c<m);
+ if(grid[m-1][m-1]===null){grid[m-1][m-1]=grid[m-2][m-2]=1;grid[m-1][m-2]=grid[m-2][m-1]=0}
+ const rs=size/reg,dr=rs-2,dots=[];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){const iy=y%rs,ix=x%rs;let on;
+  if(ix===0||iy===rs-1)on=1;else if(iy===0)on=ix%2===0;else if(ix===rs-1)on=iy%2===1;
+  else on=grid[Math.floor(y/rs)*dr+iy-1][Math.floor(x/rs)*dr+ix-1];
+  if(on)dots.push(`M${x} ${y}h1v1h-1z`)}
+ return {size,path:dots.join('')};
+}
+
+// ── 라벨 양식 ──
+const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const FONT='"Roboto Condensed","Arial Narrow","Malgun Gothic",sans-serif';
+function fitText(t,x,y,size,maxW,extra=''){ // 칸 폭을 넘으면 글자 크기를 줄임
+ ctx.font=`700 ${size}px ${FONT}`;const w=ctx.measureText(t).width;if(w>maxW)size=size*maxW/w;
+ return `<text x="${x}" y="${y}" font-size="${size.toFixed(1)}" ${extra}>${esc(t)}</text>`}
+function partPayload(d){return `[)>\x1e06\x1dV${d.vendor}\x1dP${d.part.replace(/[^0-9A-Za-z]/g,'')}\x1dS${d.code}\x1dT${d.date.replace(/\D/g,'')}${d.m4}A${d.code}${d.sn}\x1d\x1e\x04`}
+function partArt(d){
+ const dm=dataMatrix(partPayload(d)),k=236/dm.size,b='font-weight="700" fill="#000"';
+ const date=d.date.split('-').join(' – '),part=d.part.split('-').join(' – ');
+ return `<svg class="art" viewBox="0 0 990 500" style="width:44mm;height:22.22mm"><g fill="#000"><rect x="45" y="40" width="905" height="9"/><rect x="45" y="453" width="905" height="9"/>
+ <path transform="translate(75 139) scale(${k})" d="${dm.path}" shape-rendering="crispEdges"/>
+ <g ${b}>${fitText(d.code,345,170,132,600)}${fitText(`HW : ${d.hw}  SN : ${d.sn}`,340,248,53,600,'xml:space="preserve"')}${fitText(`SW : ${d.sw}`,340,306,53,600)}
+ ${fitText('DATE :',340,365,53,180)}${fitText(date,545,365,53,400)}${fitText(part,340,423,53,370)}${fitText(d.name,735,418,42,215,'font-weight="400"').replace('font-weight="400"','style="font-weight:400"')}</g></g></svg>`}
+function projArt(d){
+ const rows=[[d.proj,62],[d.part,62],[d.car,100]].filter(r=>r[0]);
+ const W=430,H=235,total=rows.reduce((a,r)=>a+r[1],0),unit=Math.min(1.25,(H-10)/total);
+ let y=(H-total*unit)/2,out='';
+ for(const [t,h] of rows){const box=h*unit;out+=fitText(t,W/2,y+box*0.8,box*0.88,W-10,'text-anchor="middle"');y+=box}
+ return `<svg class="art" viewBox="0 0 ${W} ${H}" style="width:43mm;height:23.5mm" font-weight="700" fill="#000">${out}</svg>`}
+
+function carList(text){
+ const out=[];for(const tok of text.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean)){
+  const m=tok.match(/^(\D*)(\d+)\s*[-~]\s*(\D*)(\d+)$/);
+  if(m&&(m[3]===''||m[3]===m[1])){let a=+m[2],b=+m[4];if(a<=b&&b-a<200){for(let n=a;n<=b;n++)out.push(m[1]+String(n).padStart(m[2].length,'0'));continue}}
+  out.push(tok)}
+ return out}
+function place(list){
+ const empty=cells.findIndex(c=>!c.t&&!c.img&&!c.d),start=sel.size?sorted()[0]:empty+1;
+ if(!start){msg('빈칸이 없습니다. 칸을 선택하거나 비워 주세요.');return}
+ push();list.slice(0,N-start+1).forEach((c,i)=>cells[start-1+i]=c);sel=new Set();refresh();
+ const left=list.length-(N-start+1);
+ if(left>0)msg(`한 장에 들어가지 않아 ${left}개는 빠졌습니다. 인쇄 후 나머지를 다시 만드세요.`);
+ return Math.min(list.length,N-start+1);
+}
+const val=id=>$(id).value.trim();
+$('makePart').onclick=()=>{
+ const d={code:val('pCode'),part:val('pPart'),hw:val('pHw'),sw:val('pSw'),date:val('pDate'),sn:val('pSn'),name:val('pName'),vendor:val('pVendor'),m4:val('p4m')},qty=Number(val('pQty'));
+ if(!d.code||!d.part){msg('코드와 품번을 입력하세요.');return}
+ if(!/^\d{2}-\d{2}-\d{2}$/.test(d.date)){msg('날짜는 YY-MM-DD 형식으로 입력하세요. 예: 26-12-30');return}
+ if(!/^\d+$/.test(d.sn)){msg('시작 SN은 숫자만 입력하세요.');return}
+ if(!(Number.isInteger(qty)&&qty>0&&qty<=N)){msg('장수는 1~40으로 입력하세요.');return}
+ try{dataMatrix(partPayload(d))}catch(e){msg(e.message);return}
+ const list=Array.from({length:qty},(_,i)=>{const sn=String(Number(d.sn)+i).padStart(d.sn.length,'0');return {t:`${d.code}\nSN ${sn}`,img:'',d:{...d,sn,kind:'part'}}});
+ const room=place(list);if(!room)return;
+ $('pSn').value=String(Number(d.sn)+room).padStart(d.sn.length,'0');save()};
+$('makeProj').onclick=()=>{
+ const proj=val('jProj'),part=val('jPart'),cars=carList($('jCar').value),qty=Number(val('jQty'));
+ if(!proj&&!part&&!cars.length){msg('내용을 입력하세요.');return}
+ if(!(Number.isInteger(qty)&&qty>0&&qty<=N)){msg('호차당 장수는 1~40으로 입력하세요.');return}
+ place((cars.length?cars:['']).flatMap(car=>Array.from({length:qty},()=>({t:[proj,part,car].filter(Boolean).join('\n'),img:'',d:{kind:'proj',proj,part,car}}))))};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ $('f-part').hidden=b.dataset.tab!=='part';$('f-proj').hidden=b.dataset.tab!=='proj';$('freeBar').hidden=b.dataset.tab!=='free'});
+{const n=new Date(),p=v=>String(v).padStart(2,'0');$('pDate').value=`${p(n.getFullYear()%100)}-${p(n.getMonth()+1)}-${p(n.getDate())}`}
+function drawSheet(){
+ const sheet=$('sheet'),ox=Number($('ox').value)||0,oy=Number($('oy').value)||0,warns=[];
+ sheet.replaceChildren();
+ for(let n=1;n<=N;n++){const el=document.createElement('div');el.className='label'+(sel.has(n)?' sel':'');el.dataset.n=n;
+  el.style.left=(LEFT+(n-1)%4*49+ox)+'mm';el.style.top=(TOP+Math.floor((n-1)/4)*26.9+oy)+'mm';
+  const no=document.createElement('span');no.className='no';no.textContent=n;el.append(no);
+  const w=fillLabel(el,cells[n-1]);if(w)warns.push(`${n}번 칸: ${w}`);sheet.append(el)}
+ msg(warns.slice(0,5).join('\n')+(warns.length>5?`\n외 ${warns.length-5}건`:''));
+ save();
+}
+function paintSel(){document.querySelectorAll('#rows td[data-n]').forEach(td=>td.classList.toggle('sel',sel.has(+td.dataset.n)));document.querySelectorAll('.label').forEach(el=>el.classList.toggle('sel',sel.has(+el.dataset.n)))}
+function syncTable(){document.querySelectorAll('#rows textarea').forEach(a=>{a.value=cells[a.dataset.n-1].t})}
+function refresh(){syncTable();drawSheet();paintSel()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({t:cells.map(c=>c.t),d:cells.map(c=>c.d||null),f:Object.fromEntries(['pCode','pPart','pHw','pSw','pSn','pName','pVendor','p4m','jProj','jPart','jCar'].map(i=>[i,$(i).value])),mode:$('mode').value,ox:$('ox').value,oy:$('oy').value,h:$('imgH').value}))}catch{}}
+function fit(){const box=$('wrap').parentElement,w=210*MM,k=Math.min(1,(box.clientWidth-34)/w);$('sheet').style.transform=`scale(${k})`;$('wrap').style.width=w*k+'px';$('wrap').style.height=297*MM*k+'px'}
+
+for(let r=0;r<10;r++){const tr=$('rows').insertRow();const th=document.createElement('th');th.textContent=r+1;tr.append(th);
+ for(let c=0;c<4;c++){const n=r*4+c+1,td=tr.insertCell(),a=document.createElement('textarea');td.dataset.n=n;a.dataset.n=n;a.spellcheck=false;a.setAttribute('aria-label',`라벨 ${n}`);td.append(a);
+  let typing=false;
+  a.addEventListener('mousedown',e=>{if(e.shiftKey){e.preventDefault();sel=range(anchor,n)}else{anchor=n;sel=new Set([n])}paintSel()});
+  a.addEventListener('focus',()=>{typing=false;if(!sel.has(n)){anchor=n;sel=new Set([n]);paintSel()}else anchor=sel.size>1?anchor:n});
+  a.addEventListener('input',()=>{if(!typing){push();typing=true}cells[n-1].t=a.value;delete cells[n-1].d;drawSheet()});
+  a.addEventListener('keydown',e=>{if(e.key==='Tab'){anchor=Math.max(1,Math.min(N,n+(e.shiftKey?-1:1)));sel=new Set([anchor]);paintSel()}});
+  a.addEventListener('paste',e=>{const text=e.clipboardData.getData('text/plain').replace(/\r/g,'').replace(/\n$/,'');if(!text.includes('\t')&&!text.includes('\n'))return;
+   e.preventDefault();push();sel=new Set();
+   // Excel의 줄바꿈 셀("...")까지 읽기
+   const grid=[[]];let v='',q=false;
+   for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'&&text[i+1]==='"'){v+='"';i++}else if(ch==='"')q=false;else v+=ch}
+    else if(ch==='"'&&v==='')q=true;else if(ch==='\t'){grid.at(-1).push(v);v=''}else if(ch==='\n'){grid.at(-1).push(v);v='';grid.push([])}else v+=ch}
+   grid.at(-1).push(v);
+   let cut=0;grid.forEach((row,ri)=>row.forEach((val,ci)=>{const rr=Math.floor((n-1)/4)+ri,cc=(n-1)%4+ci;if(rr<10&&cc<4){cells[rr*4+cc].t=val;delete cells[rr*4+cc].d;sel.add(rr*4+cc+1)}else cut++}));
+   typing=false;refresh();if(cut)msg(`용지를 벗어난 ${cut}개 값은 넣지 않았습니다.`)});
+ }}
+function need(min=1){if(sel.size<min){msg(min>1?'두 칸 이상 선택하세요.':'칸을 먼저 선택하세요.');return false}return true}
+$('fillSame').onclick=()=>{if(!need(2))return;const s=sorted(),src={...cells[s[0]-1]};push();s.forEach(n=>cells[n-1]={...src});refresh()};
+$('fillSeq').onclick=()=>{if(!need(2))return;const s=sorted(),m=cells[s[0]-1].t.match(/^([\s\S]*?)(\d+)(\D*)$/);
+ if(!m){msg('첫 칸 끝부분에 번호가 있어야 합니다. 예: AB-001');return}
+ if(cells[s[0]-1].d){msg('양식 라벨은 위 입력칸에서 장수를 넣어 만드세요.');return}
+ push();s.forEach((n,i)=>{cells[n-1]={...cells[s[0]-1],t:m[1]+String(BigInt(m[2])+BigInt(i)).padStart(m[2].length,'0')+m[3]}});refresh()};
+$('clear').onclick=()=>{if(!need())return;push();sel.forEach(n=>cells[n-1]={t:'',img:''});refresh()};
+$('all').onclick=()=>{sel=new Set(Array.from({length:N},(_,i)=>i+1));paintSel()};
+function step(from,to){if(!from.length)return;to.push(snap());cells=JSON.parse(from.pop());refresh()}
+$('undo').onclick=()=>step(hist,fut);$('redo').onclick=()=>step(fut,hist);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.type==='number')return;const k=e.key.toLowerCase();
+ if(k==='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k==='y'){e.preventDefault();step(fut,hist)}});
+document.addEventListener('copy',e=>{if(sel.size<2||!document.activeElement.closest('#rows'))return;const s=sorted(),rows=new Map();
+ s.forEach(n=>{const r=Math.floor((n-1)/4);let v=cells[n-1].t;if(/[\t\n"]/.test(v))v='"'+v.replace(/"/g,'""')+'"';(rows.get(r)||rows.set(r,[]).get(r)).push(v)});
+ e.clipboardData.setData('text/plain',[...rows.values()].map(r=>r.join('\t')).join('\n'));e.preventDefault()});
+let photo='';
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{photo=r.result;msg('칸을 선택한 뒤 "선택 칸에 사진 넣기"를 누르세요.')};r.readAsDataURL(f)};
+$('addImg').onclick=()=>{if(!photo){msg('사진 파일을 먼저 고르세요.');return}if(!need())return;push();sel.forEach(n=>cells[n-1].img=photo);refresh()};
+$('delImg').onclick=()=>{if(!need())return;push();sel.forEach(n=>cells[n-1].img='');refresh()};
+$('sheet').addEventListener('pointerdown',e=>{const el=e.target.closest('.label');if(!el)return;const n=+el.dataset.n;if(e.shiftKey)sel=range(anchor,n);else{anchor=n;drag=n;sel=new Set(sel.size===1&&sel.has(n)?[]:[n])}paintSel()});
+document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.label');if(el&&(+el.dataset.n!==drag||sel.size>1)){sel=range(drag,+el.dataset.n);paintSel()}});
+document.addEventListener('pointerup',()=>drag=null);
+for(const id of ['mode','ox','oy','imgH'])$(id).addEventListener('input',()=>{drawSheet();paintSel()});
+$('print').onclick=()=>{if(!cells.some(c=>c.t.trim()||c.img||c.d)){msg('인쇄할 내용이 없습니다.');return}print()};
+$('test').onclick=()=>{document.body.classList.add('test');print()};
+addEventListener('afterprint',()=>document.body.classList.remove('test'));
+addEventListener('resize',fit);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){s.t.slice(0,N).forEach((t,i)=>{cells[i].t=String(t);if(s.d?.[i])cells[i].d=s.d[i]});for(const [i,v] of Object.entries(s.f||{}))$(i).value=v;$('mode').value=s.mode;$('ox').value=s.ox;$('oy').value=s.oy;$('imgH').value=s.h}}catch{}
+sel=new Set();refresh();fit();
+})();
+</script>
+</body>
+</html>
