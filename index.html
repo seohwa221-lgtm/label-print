@@ -30,7 +30,7 @@ td.sel{background:#dbe8ff}
 .tabs{display:flex;gap:4px;margin:8px 0}.tabs button.on{background:#172033;border-color:#172033;color:#fff}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;background:#f6f8fc;border-radius:10px;padding:10px;margin-bottom:10px}
 .form label{display:block}.form input{width:100%;font:inherit;font-size:13px;border:1px solid #cfd8e6;border-radius:7px;padding:5px 8px}
-.form .wide{grid-column:1/-1}.form[hidden],.bar[hidden]{display:none}
+.form select{width:100%}.form [hidden]{display:none}.form .wide{grid-column:1/-1}.form[hidden],.bar[hidden]{display:none}
 .label.tpl{padding:0}.label svg.art{shape-rendering:auto;font-family:"Roboto Condensed","Arial Narrow","Malgun Gothic",sans-serif}
 .label .code{font:8pt/1.1 Consolas,monospace;flex:none}
 @page{size:A4 portrait;margin:0}
@@ -51,8 +51,8 @@ td.sel{background:#dbe8ff}
  <h1>바코드 라벨 인쇄</h1>
  <p class="muted">애니라벨 V3410 · A4 · 47×26.9mm · 4열×10행<br>Excel에서 복사해 시작 칸을 누르고 Ctrl+V. Shift+클릭으로 범위 선택.</p>
 <div class="tabs"><button data-tab="part" class="on">부품 라벨(2D 코드)</button><button data-tab="proj">프로젝트 라벨</button><button data-tab="free">자유 입력</button></div>
-<div class="form" id="f-part"><div><label for="pCode">코드(큰 글자)</label><input id="pCode" value="" placeholder=""></div><div><label for="pPart">품번</label><input id="pPart" value="" placeholder=""></div><div><label for="pHw">HW</label><input id="pHw" value="" placeholder=""></div><div><label for="pSw">SW</label><input id="pSw" value="" placeholder=""></div><div><label for="pDate">날짜(YY-MM-DD)</label><input id="pDate" value="" placeholder=""></div><div><label for="pSn">시작 SN</label><input id="pSn" value="" placeholder=""></div><div><label for="pName">이름</label><input id="pName" value="" placeholder=""></div><div><label for="pQty">장수</label><input id="pQty" value="1" placeholder=""></div><div><label for="pVendor">업체코드(2D 코드용)</label><input id="pVendor" value="" placeholder=""></div><div><label for="p4m">4M 코드(2D 코드용)</label><input id="p4m" value="" placeholder=""></div><div class="wide"><button class="primary" id="makePart">라벨 만들기</button></div></div>
-<div class="form" id="f-proj" hidden><div class=wide><label for="jProj">프로젝트 번호</label><input id="jProj" value="" placeholder=""></div><div class=wide><label for="jPart">품번</label><input id="jPart" value="" placeholder=""></div><div class=wide><label for="jCar">호차 번호</label><input id="jCar" value="" placeholder="예: 1-10  또는  3,5,7  또는  T01-T05"></div><div><label for="jQty">호차당 장수</label><input id="jQty" value="1" placeholder=""></div><div class="wide"><button class="primary" id="makeProj">라벨 만들기</button></div></div>
+<div class="form" id="f-part"><div class="wide"><label for="pStyle">라벨 모양</label><select id="pStyle"><option value="alc">ALC 라벨 (품번·ALC·HW·SW·DATE·SN)</option><option value="big">큰 코드 라벨</option></select></div><div class="only-alc"><label for="pAlc">ALC</label><input id="pAlc" value=""></div><div class="only-big"><label for="pCode">코드(큰 글자)</label><input id="pCode" value="" placeholder=""></div><div><label for="pPart">품번</label><input id="pPart" value="" placeholder=""></div><div><label for="pHw">HW</label><input id="pHw" value="" placeholder=""></div><div><label for="pSw">SW</label><input id="pSw" value="" placeholder=""></div><div><label for="pDate">날짜(YY-MM-DD)</label><input id="pDate" value="" placeholder=""></div><div><label for="pSn">시작 SN</label><input id="pSn" value="" placeholder=""></div><div class="only-big"><label for="pName">이름</label><input id="pName" value="" placeholder=""></div><div><label for="pQty">장수</label><input id="pQty" value="1" placeholder=""></div><div><label for="pVendor">업체코드(2D 코드용)</label><input id="pVendor" value="" placeholder=""></div><div><label for="p4m">4M 코드(2D 코드용)</label><input id="p4m" value="" placeholder=""></div><div class="wide"><button class="primary" id="makePart">라벨 만들기</button></div></div>
+<div class="form" id="f-proj" hidden><div class="wide"><label for="jProj">1줄 · 프로젝트명</label><input id="jProj" value="" placeholder="예: ABC PE P1"></div><div class="wide"><label for="jCar">2줄 · 호차</label><input id="jCar" value="" placeholder="예: C201  또는  C201-C210  또는  C201,C205"></div><div class="wide"><label for="jPart">3줄 · 품번</label><input id="jPart" value="" placeholder="예: 12345-AB000"></div><div><label for="jQty">호차당 장수</label><input id="jQty" value="1" placeholder=""></div><div class="wide"><button class="primary" id="makeProj">라벨 만들기</button></div></div>
  <p class="muted">선택한 칸부터 채웁니다. 선택이 없으면 첫 빈칸부터 채웁니다.</p>
  <div class="bar" id="freeBar" hidden><label for="mode">바코드</label><select id="mode"><option value="last">각 칸의 마지막 줄을 바코드로</option><option value="none">바코드 없이 글자만</option></select></div>
  <div class="bar">
@@ -101,7 +101,7 @@ function fontSize(lines,maxH){
  return 5;
 }
 function fillLabel(el,c){
- if(c.d){el.classList.add('tpl');el.insertAdjacentHTML('beforeend',c.d.kind==='part'?partArt(c.d):projArt(c.d));return ''}
+ if(c.d){el.classList.add('tpl');el.insertAdjacentHTML('beforeend',c.d.kind!=='part'?projArt(c.d):c.d.style==='alc'?alcArt(c.d):partArt(c.d));return ''}
  let lines=c.t.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean), code='', bar=null, warn='';
  if($('mode').value==='last'&&lines.length){
   const last=lines[lines.length-1];
@@ -169,12 +169,16 @@ function partArt(d){
  <g ${b}>${fitText(d.code,345,170,132,600)}${fitText(`HW : ${d.hw}  SN : ${d.sn}`,340,248,53,600,'xml:space="preserve"')}${fitText(`SW : ${d.sw}`,340,306,53,600)}
  ${fitText('DATE :',340,365,53,180)}${fitText(date,545,365,53,400)}${fitText(part,340,423,53,370)}${fitText(d.name,735,418,42,215,'font-weight="400"').replace('font-weight="400"','style="font-weight:400"')}</g></g></svg>`}
 function projArt(d){
- const rows=[[d.proj,62],[d.part,62],[d.car,100]].filter(r=>r[0]);
- const W=430,H=235,total=rows.reduce((a,r)=>a+r[1],0),unit=Math.min(1.25,(H-10)/total);
- let y=(H-total*unit)/2,out='';
- for(const [t,h] of rows){const box=h*unit;out+=fitText(t,W/2,y+box*0.8,box*0.88,W-10,'text-anchor="middle"');y+=box}
+ const rows=[d.proj,d.car,d.part].filter(Boolean),W=430,H=235,gap=48;
+ let y=H/2-(rows.length-1)*gap/2+13,out='';
+ for(const t of rows){out+=fitText(t,W/2,y,37,W-30,'text-anchor="middle"');y+=gap}
  return `<svg class="art" viewBox="0 0 ${W} ${H}" style="width:43mm;height:23.5mm" font-weight="700" fill="#000">${out}</svg>`}
-
+function alcArt(d){
+ const dm=dataMatrix(partPayload(d)),k=225/dm.size;
+ const lines=[d.part.split('-').join(' – '),`ALC : ${d.code}`,`HW : ${d.hw}`,`SW : ${d.sw}`,`DATE : ${d.date.split('-').join(' – ')}`,`SN : ${d.sn}`];
+ return `<svg class="art" viewBox="0 0 990 500" style="width:44mm;height:22.22mm"><g fill="#000"><rect x="45" y="40" width="905" height="7"/><rect x="45" y="453" width="905" height="7"/>
+ <path transform="translate(72 140) scale(${k})" d="${dm.path}" shape-rendering="crispEdges"/>
+ <g font-weight="700">${lines.map((t,i)=>fitText(t,360,108+i*62,52,590,'xml:space="preserve"')).join('')}</g></g></svg>`}
 function carList(text){
  const out=[];for(const tok of text.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean)){
   const m=tok.match(/^(\D*)(\d+)\s*[-~]\s*(\D*)(\d+)$/);
@@ -190,9 +194,11 @@ function place(list){
  return Math.min(list.length,N-start+1);
 }
 const val=id=>$(id).value.trim();
+function showStyle(){const alc=$('pStyle').value==='alc';document.querySelectorAll('.only-alc').forEach(e=>e.hidden=!alc);document.querySelectorAll('.only-big').forEach(e=>e.hidden=alc)}
+$('pStyle').onchange=()=>{showStyle();save()};
 $('makePart').onclick=()=>{
- const d={code:val('pCode'),part:val('pPart'),hw:val('pHw'),sw:val('pSw'),date:val('pDate'),sn:val('pSn'),name:val('pName'),vendor:val('pVendor'),m4:val('p4m')},qty=Number(val('pQty'));
- if(!d.code||!d.part){msg('코드와 품번을 입력하세요.');return}
+ const style=val('pStyle'),d={style,code:val(style==='alc'?'pAlc':'pCode'),part:val('pPart'),hw:val('pHw'),sw:val('pSw'),date:val('pDate'),sn:val('pSn'),name:val('pName'),vendor:val('pVendor'),m4:val('p4m')},qty=Number(val('pQty'));
+ if(!d.code||!d.part){msg(style==='alc'?'ALC와 품번을 입력하세요.':'코드와 품번을 입력하세요.');return}
  if(!/^\d{2}-\d{2}-\d{2}$/.test(d.date)){msg('날짜는 YY-MM-DD 형식으로 입력하세요. 예: 26-12-30');return}
  if(!/^\d+$/.test(d.sn)){msg('시작 SN은 숫자만 입력하세요.');return}
  if(!(Number.isInteger(qty)&&qty>0&&qty<=N)){msg('장수는 1~40으로 입력하세요.');return}
@@ -204,7 +210,7 @@ $('makeProj').onclick=()=>{
  const proj=val('jProj'),part=val('jPart'),cars=carList($('jCar').value),qty=Number(val('jQty'));
  if(!proj&&!part&&!cars.length){msg('내용을 입력하세요.');return}
  if(!(Number.isInteger(qty)&&qty>0&&qty<=N)){msg('호차당 장수는 1~40으로 입력하세요.');return}
- place((cars.length?cars:['']).flatMap(car=>Array.from({length:qty},()=>({t:[proj,part,car].filter(Boolean).join('\n'),img:'',d:{kind:'proj',proj,part,car}}))))};
+ place((cars.length?cars:['']).flatMap(car=>Array.from({length:qty},()=>({t:[proj,car,part].filter(Boolean).join('\n'),img:'',d:{kind:'proj',proj,part,car}}))))};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
  $('f-part').hidden=b.dataset.tab!=='part';$('f-proj').hidden=b.dataset.tab!=='proj';$('freeBar').hidden=b.dataset.tab!=='free'});
@@ -222,7 +228,7 @@ function drawSheet(){
 function paintSel(){document.querySelectorAll('#rows td[data-n]').forEach(td=>td.classList.toggle('sel',sel.has(+td.dataset.n)));document.querySelectorAll('.label').forEach(el=>el.classList.toggle('sel',sel.has(+el.dataset.n)))}
 function syncTable(){document.querySelectorAll('#rows textarea').forEach(a=>{a.value=cells[a.dataset.n-1].t})}
 function refresh(){syncTable();drawSheet();paintSel()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({t:cells.map(c=>c.t),d:cells.map(c=>c.d||null),f:Object.fromEntries(['pCode','pPart','pHw','pSw','pSn','pName','pVendor','p4m','jProj','jPart','jCar'].map(i=>[i,$(i).value])),mode:$('mode').value,ox:$('ox').value,oy:$('oy').value,h:$('imgH').value}))}catch{}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({t:cells.map(c=>c.t),d:cells.map(c=>c.d||null),f:Object.fromEntries(['pStyle','pAlc','pCode','pPart','pHw','pSw','pSn','pName','pVendor','p4m','jProj','jPart','jCar'].map(i=>[i,$(i).value])),mode:$('mode').value,ox:$('ox').value,oy:$('oy').value,h:$('imgH').value}))}catch{}}
 function fit(){const box=$('wrap').parentElement,w=210*MM,k=Math.min(1,(box.clientWidth-34)/w);$('sheet').style.transform=`scale(${k})`;$('wrap').style.width=w*k+'px';$('wrap').style.height=297*MM*k+'px'}
 
 for(let r=0;r<10;r++){const tr=$('rows').insertRow();const th=document.createElement('th');th.textContent=r+1;tr.append(th);
@@ -271,7 +277,7 @@ $('test').onclick=()=>{document.body.classList.add('test');print()};
 addEventListener('afterprint',()=>document.body.classList.remove('test'));
 addEventListener('resize',fit);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){s.t.slice(0,N).forEach((t,i)=>{cells[i].t=String(t);if(s.d?.[i])cells[i].d=s.d[i]});for(const [i,v] of Object.entries(s.f||{}))$(i).value=v;$('mode').value=s.mode;$('ox').value=s.ox;$('oy').value=s.oy;$('imgH').value=s.h}}catch{}
-sel=new Set();refresh();fit();
+sel=new Set();showStyle();refresh();fit();
 })();
 </script>
 </body>
